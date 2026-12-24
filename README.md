@@ -1,50 +1,50 @@
 <div align="center">
-  <img src="project/assets/cbc-coin.svg" alt="Монета CobyaCoin" width="86">
+  <img src="project/assets/cbc-coin.svg" alt="CobyaCoin token" width="86">
   <h1>CobyaCoin Web</h1>
-  <p><strong>Учебная биржа с общей игровой экономикой</strong></p>
+  <p><strong>A simulated exchange with a shared in-game economy</strong></p>
   <p>
-    <a href="#быстрый-старт">Запуск</a> ·
-    <a href="#настройка-auth">Вход</a> ·
-    <a href="#экраны">Экраны</a> ·
-    <a href="#архитектура">Архитектура</a> ·
-    <a href="#разработка">Разработка</a>
+    <a href="#quick-start">Quick start</a> ·
+    <a href="#authentication">Sign-in</a> ·
+    <a href="#screens">Screens</a> ·
+    <a href="#architecture">Architecture</a> ·
+    <a href="#development">Development</a>
   </p>
 </div>
 
-Поставь заявку на покупку CBC и посмотри, как меняется общий стакан. На той же площадке игроки развивают фермы, делают ставки на NFT-аукционе и участвуют в еженедельном джекпоте. Монеты CBC и кленовые листья MPL существуют только в игре и не имеют денежной ценности.
+Place a buy order for CBC and watch the shared order book change. Players can also build virtual mining farms, bid in NFT auctions and enter a weekly jackpot. **CBC coins and MPL maple leaves exist only in the game and have no monetary value.**
 
-## Стек
+## Stack
 
-| Часть проекта | Что внутри |
+| Layer | Components |
 | --- | --- |
-| [Интерфейс](frontend/src/) | React 18, TypeScript, Vite, React Router и Zustand. Визуальный стиль основан на [макете Claude Design](project/CobyaCoin%20Web.html). |
-| [Сервер](backend/app/) | FastAPI, Pydantic v2 и WebSockets. [Игровые сервисы](backend/app/services/game/) сводят заявки, начисляют майнинг и закрывают аукционы. |
-| [Данные](backend/alembic/) | SQLAlchemy 2, Alembic и PostgreSQL через asyncpg. Для запуска без Docker доступен SQLite. |
-| [Вход](backend/app/services/auth/) | Telegram Login Widget, Google Sign-In и Sign in with Apple. После входа сервер выдаёт JWT. |
+| [Web client](frontend/src/) | React 18, TypeScript, Vite, React Router and Zustand. The UI follows the [Claude Design mockup](project/CobyaCoin%20Web.html). |
+| [Server](backend/app/) | FastAPI, Pydantic v2 and WebSockets. [Game services](backend/app/services/game/) match orders, credit mining rewards and close auctions. |
+| [Storage](backend/alembic/) | SQLAlchemy 2, Alembic and PostgreSQL via asyncpg. SQLite is available for local runs without Docker. |
+| [Sign-in](backend/app/services/auth/) | Telegram Login Widget, Google Sign-In and Sign in with Apple. The server issues a JWT after authentication. |
 
-## Быстрый старт
+## Quick start
 
-Из корня проекта с Docker Compose выполни
+From the repository root, start the stack with Docker Compose.
 
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 
-| Что открыть | Что проверить |
+| Open | Expected result |
 | --- | --- |
-| [Интерфейс](http://localhost:5173/) | Страница входа. Для авторизации [настрой провайдера](#настройка-auth). |
-| [Проверка сервера](http://localhost:8000/healthz) | Запущенный API вернёт `{"ok":true}`. |
-| [OpenAPI](http://localhost:8000/docs) | Маршруты, параметры запросов и ответы сервера. |
+| [Web client](http://localhost:5173/) | Login screen. [Set up a provider](#authentication) to sign in. |
+| [Health check](http://localhost:8000/healthz) | A running API returns `{"ok":true}`. |
+| [OpenAPI](http://localhost:8000/docs) | Routes, parameters and responses. |
 
-Compose запускает PostgreSQL на `localhost:5432`. Сервер применяет миграции и при первом старте добавляет четыре аукционных лота и промокод `COBYA26` на 50 000 MPL.
+Compose runs PostgreSQL on `localhost:5432`. The server applies migrations and seeds four auction lots on first launch, along with the promo code `COBYA26` worth 50,000 MPL.
 
 > [!IMPORTANT]
-> Конфигурация Compose рассчитана на разработку. Перед публикацией замени стандартные пароли и `JWT_SECRET`, проверь список `ADMIN_HANDLES`. Оставь токены в локальном `.env`.
+> Compose defaults are intended for development. Before deployment, replace the default passwords and `JWT_SECRET`, review `ADMIN_HANDLES` and keep tokens in a local `.env` file.
 
-### Без Docker
+### Without Docker
 
-В первом терминале из корня проекта запусти API с SQLite. Для этих команд подойдёт Python 3.12, как в [проверках сервера](.github/workflows/backend.yml).
+Start the API with SQLite in the first terminal. Run these commands from the repository root using Python 3.12, as in the [backend checks](.github/workflows/backend.yml).
 
 ```bash
 cd backend
@@ -56,7 +56,7 @@ alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
-Во втором терминале из корня проекта запусти интерфейс на Node.js 22.
+Start the web client with Node.js 22 in a second terminal, also from the repository root.
 
 ```bash
 cd frontend
@@ -64,96 +64,82 @@ npm ci
 VITE_API_URL=http://localhost:8000 npm run dev
 ```
 
-При запуске без Compose сервер ищет `.env` в текущем каталоге `backend/`. Настройки клиента задаются отдельно в `frontend/`.
+Outside Compose, the API looks for `.env` in its working directory, `backend/`. Set the browser client configuration separately in `frontend/`.
 
-## Настройка auth
+## Authentication
 
-Задай параметры провайдера в `.env`. В [Docker Compose](docker-compose.yml) за доступность способов входа отвечают `ENABLE_TELEGRAM_AUTH`, `ENABLE_GOOGLE_AUTH` и `ENABLE_APPLE_AUTH`. По умолчанию включён Telegram.
+Set provider credentials in `.env`. [Docker Compose](docker-compose.yml) exposes three switches, `ENABLE_TELEGRAM_AUTH`, `ENABLE_GOOGLE_AUTH` and `ENABLE_APPLE_AUTH`. Telegram is enabled by default.
 
-| Переменная | Где взять |
-| --- | --- |
-| `TELEGRAM_BOT_TOKEN` | `@BotFather` → создать бота → `/token` |
-| `TELEGRAM_BOT_USERNAME` | username бота без `@` |
-| `GOOGLE_CLIENT_ID` | [Google Cloud Console](https://console.cloud.google.com) → Credentials → OAuth 2.0 Client ID (Web) |
-| `APPLE_CLIENT_ID` | [Apple Developer](https://developer.apple.com) → Services ID + Sign-in-with-Apple |
-| `ADMIN_HANDLES` | список `@handle` через запятую — они получат админку при первом входе |
+- **`TELEGRAM_BOT_TOKEN`** — Create a bot with `@BotFather` and use `/token`.
+- **`TELEGRAM_BOT_USERNAME`** — Use the bot username without the leading `@`.
+- **`GOOGLE_CLIENT_ID`** — In [Google Cloud Console](https://console.cloud.google.com), create an OAuth 2.0 web client under Credentials.
+- **`APPLE_CLIENT_ID`** — Configure a Services ID with Sign in with Apple in [Apple Developer](https://developer.apple.com).
+- **`ADMIN_HANDLES`** — List comma-separated `@handle` values. These users receive admin access on first login.
 
-У Telegram-бота нужно указать домен (`/setdomain`), равный тому, на котором
-крутится frontend. Для входа через Google или Apple включи соответствующий флаг и задай идентификатор клиента.
+Set the Telegram bot domain with `/setdomain` to match the frontend domain. For Google or Apple, enable the corresponding switch and supply the client ID.
 
-## Архитектура
+## Architecture
 
-```
+```text
 repo/
 ├── docker-compose.yml
-├── backend/                  # FastAPI
+├── backend/
 │   ├── app/
-│   │   ├── main.py           # приложение, lifespan, фоновый ticker
+│   │   ├── main.py           # App, lifespan and background ticker
 │   │   ├── config.py         # pydantic-settings
-│   │   ├── db.py             # async SQLAlchemy
-│   │   ├── core/security.py  # JWT + зависимости
-│   │   ├── models/           # User, Balance, Order, Trade, Mining, Auction, Casino, Jackpot, Feed, Promo, Referral, DailyBonus
-│   │   ├── schemas/          # pydantic-модели ответов
-│   │   ├── routes/           # auth, market, wallet, exchange, mining, auction, casino, leaderboard, profile, admin, ws
+│   │   ├── db.py             # Async SQLAlchemy
+│   │   ├── core/security.py  # JWT and dependencies
+│   │   ├── models/           # Users, finances and game state
+│   │   ├── schemas/          # Pydantic response models
+│   │   ├── routes/           # HTTP and WebSocket endpoints
 │   │   └── services/
-│   │       ├── auth/         # telegram/google/apple верификаторы
-│   │       ├── game/         # matching, mining, casino, auction, ticker
-│   │       ├── pubsub.py     # внутренний hub для WebSocket
-│   │       └── provisioning.py  # создание юзера + кошелька + фермы + рефералка
-│   └── alembic/              # миграции
-└── frontend/                 # Vite + React SPA
+│   │       ├── auth/         # Telegram, Google and Apple verification
+│   │       ├── game/         # Orders, mining, casino, auction and ticker
+│   │       ├── pubsub.py     # Internal WebSocket hub
+│   │       └── provisioning.py  # User, wallet, farm and referral setup
+│   └── alembic/              # Migrations
+└── frontend/
     └── src/
-        ├── App.tsx           # роутинг
-        ├── api/              # HTTP-клиент + endpoints
-        ├── stores/           # zustand: session, market, toast
-        ├── components/       # Glass / Btn / Chip / Chart / Ticker / Avatar / Row / Layout …
-        ├── pages/            # LoginPage + 7 основных экранов + AdminPage
-        └── styles/           # design tokens из дизайна (оригинальные oklch + glass)
+        ├── App.tsx           # Routing
+        ├── api/              # HTTP client and endpoints
+        ├── stores/           # Zustand session, market and toast stores
+        ├── components/       # Buttons, chips, charts, ticker and layout
+        ├── pages/            # Login, seven main screens and admin
+        └── styles/           # OKLCH design tokens and glass effects
 ```
 
-### Ключевые решения
+### How the market runs
 
-- **Единый матчинг-движок**: ордеры исполняются по price-time priority против
-  открытого стакана противоположной стороны, а остаток добивается Резервом
-  (центробанком). Баланс замораживается на входе, освобождается при отмене
-  или после матча.
-- **Авторитетное казино**: результат рулетки/coinflip считается на сервере
-  через `secrets`, клиент получает угол поворота и анимирует к нему.
-- **Ticker**: фоновая asyncio-корутина крутит цену случайным блужданием,
-  начисляет майнинг всем фермам, закрывает просроченные лоты и пишет
-  историю в `price_ticks` для графика.
-- **WebSocket** `/ws?token=…` — отправляет снимок рынка раз в секунду плюс
-  события из `hub` (обновление стакана, сделки). При реконнекте клиент
-  восстанавливается автоматически.
-- **Админка** (`/admin`, только для `is_admin=true`): пользователи + бан +
-  грант баланса, промокоды, модерация аукционных лотов (active/rejected/featured),
-  джекпот и сводная статистика.
+- **Order matching.** Open orders on the opposite side of the book fill by price and then by time. The Reserve fills any remainder. Funds are locked when an order enters the book and released on execution or cancellation.
+- **Server-side outcomes.** The server uses `secrets` to determine roulette and coin-flip results. The browser animates to the angle returned by the server.
+- **Ticker.** A background asyncio task applies a random walk to prices, credits all mining farms, closes expired auctions and stores chart data in `price_ticks`.
+- **Live updates.** `/ws?token=…` delivers a market snapshot every second plus order book and trade events from the hub. The client reconnects automatically.
+- **Administration.** Users with `is_admin=true` can access `/admin` to manage accounts, bans, balance grants, promo codes, auction moderation, the jackpot and aggregate statistics. Lots can be active, rejected or featured.
 
-## Экраны
+## Screens
 
-| Маршрут | Что делает |
+| Route | Features |
 | --- | --- |
-| `/login` | Вход через Telegram / Google / Apple. Подхватывает `?ref=CODE` |
-| `/home` | Дашборд: цена CBC/MPL, портфель, стакан, Резерв, лента событий |
-| `/trade` | Биржа: форма ордера (buy/sell), быстрое %-заполнение, стакан/сделки/мои ордера |
-| `/mining` | Ферма GPU: визуализация слотов, купить/продать GPU, апгрейд, ежедневный бонус |
-| `/auction` | NFT-лоты с редкостями, таймер, ставки +500 MPL, форма создания лота |
-| `/casino` | Рулетка (анимированное колесо) + Coin-flip + hall of fame |
-| `/ranks` | Пьедестал топ-3 и таблица топ-50 по CBC/MPL/эквити/сделкам |
-| `/me` | Профиль: имя, бейджи, балансы, настройки, промокод, рефералка, история |
-| `/admin` | Админка (скрыта для не-админов) |
+| `/login` | Telegram, Google and Apple sign-in with support for `?ref=CODE` |
+| `/home` | CBC/MPL price, portfolio, order book, Reserve and activity feed |
+| `/trade` | Buy and sell orders, percentage shortcuts, book, trades and open orders |
+| `/mining` | GPU slots, purchases, sales, upgrades and daily bonus |
+| `/auction` | NFT rarity, countdown, bids in 500 MPL increments and a listing form |
+| `/casino` | Animated roulette, coin flip and hall of fame |
+| `/ranks` | Top three and top 50 by CBC, MPL, equity or trades |
+| `/me` | Name, badges, balances, settings, promo codes, referrals and history |
+| `/admin` | Restricted administration panel |
 
-## Общая игровая экономика
+## Shared economy
 
-- P2P-сделки идут через общий стакан — вы реально покупаете CBC у другого
-  пользователя по его цене
-- Рулетка/coinflip и сделки автоматически кормят один джекпот
-- Рейтинг — выборка из всех пользователей, обновляется в реальном времени
-- Реферал приносит +30 000 MPL + 90 CBC инвайтеру и +10 000 MPL приглашённому
+- Players can buy CBC at another player's listed price through the shared book.
+- Roulette, coin flips and trades all contribute to one jackpot.
+- Live rankings include every player.
+- The referrer earns 30,000 MPL and 90 CBC. The new player receives 10,000 MPL.
 
-## Разработка
+## Development
 
-Запускай проверки из корня проекта. Для интерфейса нужна Node.js 22, для компиляции Python подойдёт окружение, созданное [выше](#без-docker).
+Run checks from the repository root. Use Node.js 22 and the Python environment from the [local setup](#without-docker).
 
 ```bash
 python -m compileall -q backend/app
@@ -163,33 +149,22 @@ npm --prefix frontend run typecheck
 npm --prefix frontend run build
 ```
 
-Frontend-тесты проверяют восстановление сессии, выход во время запроса,
-истечение токена, повтор после временной ошибки и возврат на исходный маршрут
-после входа. API и ответы провайдеров подменены, экономические страницы в
-интеграционных тестах заменены инертными компонентами. Тесты не запускают
-backend, не обращаются к провайдерам и не выполняют операции с балансом.
+Frontend tests cover session restoration, signing out during a request, token expiry, recovery from transient errors and returning to the original route after sign-in. They mock the API and provider responses and replace the economy pages with inert components. These checks never run the backend, contact real OAuth providers or change balances.
 
-Если проверка сохранённой сессии временно недоступна, интерфейс предлагает
-«Повторить» или «Войти заново», без автоматического цикла запросов. Ответ 401
-с текущим токеном завершает сессию и возвращает на вход; запоздавший ответ
-от старого токена не отменяет новый вход. После успешной проверки пользователя
-восстанавливается исходный известный маршрут, включая query и fragment.
-Ошибки входа видны и на странице `/login`; сообщения об успехе появляются
-только после проверки сессии. Реальные OAuth-провайдеры этими тестами не проверяются.
+If session verification is temporarily unavailable, the client offers retry and sign-in options without repeatedly sending requests. A 401 for the current token ends the session and returns to login. A delayed 401 for an older token leaves a newer session intact.
 
-Миграции:
+Successful verification restores a recognized route, including its query string and fragment. The login page displays sign-in errors. Success messages appear only after session verification.
+
+### Migrations
 
 ```bash
 cd backend
-alembic revision --autogenerate -m "описание"
+alembic revision --autogenerate -m "describe the change"
 alembic upgrade head
 ```
 
-## Лицензирование и имена
+## Licensing and branding
 
-SF Pro нужно лицензировать для Apple-платформ; в вебе подставляется Geist
-(Vercel) как близкий по метрикам. JetBrains Mono — open. Логотип CobyaCoin —
-собственность автора проекта.
+SF Pro requires appropriate licensing on Apple platforms. The web client uses Geist by Vercel for similar metrics. JetBrains Mono is open source. The CobyaCoin logo belongs to the project author.
 
-CobyaCoin — обучающая симуляция криптовалютной биржи. MPL и CBC не являются
-реальной валютой и не имеют денежной ценности.
+CobyaCoin is an educational exchange simulation. CBC and MPL have no real-world monetary value.
