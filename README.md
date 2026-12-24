@@ -1,54 +1,74 @@
-# CobyaCoin Web
+<div align="center">
+  <img src="project/assets/cbc-coin.svg" alt="Монета CobyaCoin" width="86">
+  <h1>CobyaCoin Web</h1>
+  <p><strong>Учебная биржа с общей игровой экономикой</strong></p>
+  <p>
+    <a href="#быстрый-старт">Запуск</a> ·
+    <a href="#настройка-auth">Вход</a> ·
+    <a href="#экраны">Экраны</a> ·
+    <a href="#архитектура">Архитектура</a> ·
+    <a href="#разработка">Разработка</a>
+  </p>
+</div>
 
-Полноценная веб-платформа на базе дизайна [Claude Design](./project/CobyaCoin%20Web.html):
-биржа, майнинг, NFT-аукцион, казино, рейтинг, профиль и админка. Все игроки
-делят одну экономику — торгуют друг с другом, копят кленовые листья (MPL),
-майнят CBC, ставят на рулетке и участвуют в еженедельном джекпоте.
+Поставь заявку на покупку CBC и посмотри, как меняется общий стакан. На той же площадке игроки развивают фермы, делают ставки на NFT-аукционе и участвуют в еженедельном джекпоте. Монеты CBC и кленовые листья MPL существуют только в игре и не имеют денежной ценности.
 
 ## Стек
 
-- **Backend** — FastAPI (async), SQLAlchemy 2 + asyncpg, Alembic, Pydantic v2,
-  WebSockets, фоновый price/mining/auction engine
-- **Frontend** — Vite + React 18 + TypeScript + React Router + Zustand,
-  Liquid Glass design system перенесён из дизайна
-- **БД** — PostgreSQL (в проде); SQLite для локалки без Docker
-- **Auth** — Telegram Login Widget, Google Sign-In, Sign-in-with-Apple,
-  внутренняя JWT-сессия
-- **Deploy** — `docker compose up` поднимает всё
+| Часть проекта | Что внутри |
+| --- | --- |
+| [Интерфейс](frontend/src/) | React 18, TypeScript, Vite, React Router и Zustand. Визуальный стиль основан на [макете Claude Design](project/CobyaCoin%20Web.html). |
+| [Сервер](backend/app/) | FastAPI, Pydantic v2 и WebSockets. [Игровые сервисы](backend/app/services/game/) сводят заявки, начисляют майнинг и закрывают аукционы. |
+| [Данные](backend/alembic/) | SQLAlchemy 2, Alembic и PostgreSQL через asyncpg. Для запуска без Docker доступен SQLite. |
+| [Вход](backend/app/services/auth/) | Telegram Login Widget, Google Sign-In и Sign in with Apple. После входа сервер выдаёт JWT. |
 
 ## Быстрый старт
+
+Из корня проекта с Docker Compose выполни
 
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 
-- Frontend: http://localhost:5173
-- Backend API: http://localhost:8000 (OpenAPI: `/docs`)
-- Postgres: `localhost:5432` (cobya / cobya / cobya)
+| Что открыть | Что проверить |
+| --- | --- |
+| [Интерфейс](http://localhost:5173/) | Страница входа. Для авторизации [настрой провайдера](#настройка-auth). |
+| [Проверка сервера](http://localhost:8000/healthz) | Запущенный API вернёт `{"ok":true}`. |
+| [OpenAPI](http://localhost:8000/docs) | Маршруты, параметры запросов и ответы сервера. |
 
-Миграции накатываются автоматически при старте backend-сервиса, сидится
-промокод `COBYA26` (+50 000 MPL) и 4 стартовых аукционных лота.
+Compose запускает PostgreSQL на `localhost:5432`. Сервер применяет миграции и при первом старте добавляет четыре аукционных лота и промокод `COBYA26` на 50 000 MPL.
+
+> [!IMPORTANT]
+> Конфигурация Compose рассчитана на разработку. Перед публикацией замени стандартные пароли и `JWT_SECRET`, проверь список `ADMIN_HANDLES`. Оставь токены в локальном `.env`.
 
 ### Без Docker
 
-```bash
-# --- backend ---
-cd backend
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-DATABASE_URL="sqlite+aiosqlite:///./cobya.db" alembic upgrade head
-DATABASE_URL="sqlite+aiosqlite:///./cobya.db" uvicorn app.main:app --reload --port 8000
+В первом терминале из корня проекта запусти API с SQLite. Для этих команд подойдёт Python 3.12, как в [проверках сервера](.github/workflows/backend.yml).
 
-# --- frontend (в другом терминале) ---
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+export DATABASE_URL="sqlite+aiosqlite:///./cobya.db"
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+```
+
+Во втором терминале из корня проекта запусти интерфейс на Node.js 22.
+
+```bash
 cd frontend
-npm install
+npm ci
 VITE_API_URL=http://localhost:8000 npm run dev
 ```
 
+При запуске без Compose сервер ищет `.env` в текущем каталоге `backend/`. Настройки клиента задаются отдельно в `frontend/`.
+
 ## Настройка auth
 
-Заполни в `.env`:
+Задай параметры провайдера в `.env`. В [Docker Compose](docker-compose.yml) за доступность способов входа отвечают `ENABLE_TELEGRAM_AUTH`, `ENABLE_GOOGLE_AUTH` и `ENABLE_APPLE_AUTH`. По умолчанию включён Telegram.
 
 | Переменная | Где взять |
 | --- | --- |
@@ -59,7 +79,7 @@ VITE_API_URL=http://localhost:8000 npm run dev
 | `ADMIN_HANDLES` | список `@handle` через запятую — они получат админку при первом входе |
 
 У Telegram-бота нужно указать домен (`/setdomain`), равный тому, на котором
-крутится frontend. Без этого виджет не прогрузится.
+крутится frontend. Для входа через Google или Apple включи соответствующий флаг и задай идентификатор клиента.
 
 ## Архитектура
 
@@ -123,7 +143,7 @@ repo/
 | `/me` | Профиль: имя, бейджи, балансы, настройки, промокод, рефералка, история |
 | `/admin` | Админка (скрыта для не-админов) |
 
-## Реальная мультиплеерная экономика
+## Общая игровая экономика
 
 - P2P-сделки идут через общий стакан — вы реально покупаете CBC у другого
   пользователя по его цене
@@ -133,18 +153,14 @@ repo/
 
 ## Разработка
 
-Для frontend используется Node.js 22 (та же версия, что и в CI).
+Запускай проверки из корня проекта. Для интерфейса нужна Node.js 22, для компиляции Python подойдёт окружение, созданное [выше](#без-docker).
 
 ```bash
-# Backend тесты/проверки (пока smoke-only)
-cd backend && python -c "import compileall; compileall.compile_dir('app', quiet=1)"
-
-# Frontend
-cd frontend
-npm ci
-npm test
-npm run typecheck
-npm run build
+python -m compileall -q backend/app
+npm --prefix frontend ci
+npm --prefix frontend test
+npm --prefix frontend run typecheck
+npm --prefix frontend run build
 ```
 
 Frontend-тесты проверяют восстановление сессии, выход во время запроса,
